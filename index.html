@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>盲酌小程序 · 后端缺失接口与联调需求清单</title>
+<style>
+:root{
+  --bg:#f7f6ef;--card:#fbfaf5;--white:#fff;--ink:#28382e;--muted:#687365;
+  --line:#d6ddcf;--border:#b9c5b1;--accent:#274d3b;--accent-soft:#e5eadb;
+  --ok:#1a7f4b;--ok-bg:#eefaf2;--warn:#9a5813;--warn-bg:#fef6e7;
+  --danger:#a8382b;--danger-bg:#fdeceb;--info:#1e4854;--info-bg:#e8f1f4;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;padding:28px 16px 80px}
+.wrap{max-width:980px;margin:0 auto}
+header{margin-bottom:20px}
+.kicker{font-size:12px;letter-spacing:2px;color:var(--muted);margin-bottom:6px}
+h1{font-size:26px;margin:0 0 8px;font-family:"Songti SC","STSong",Georgia,serif;color:var(--ink)}
+.sub{color:var(--muted);font-size:14px;margin:0}
+.meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:var(--muted)}
+.meta span{background:var(--white);border:1px solid var(--border);border-radius:999px;padding:4px 12px}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}
+.kpi{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.kpi .num{font-family:Georgia,serif;font-size:26px;font-weight:700;color:var(--accent);line-height:1.2}
+.kpi.danger .num{color:var(--danger)}
+.kpi.warn .num{color:var(--warn)}
+.kpi.ok .num{color:var(--ok)}
+.kpi .lbl{font-size:12px;color:var(--muted);margin-top:4px}
+
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:0 0 18px;padding:12px 14px;background:var(--white);border:1px solid var(--border);border-radius:12px;position:sticky;top:10px;z-index:10;box-shadow:0 4px 14px rgba(39,77,59,.06)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;padding:6px 12px;border-radius:8px;cursor:pointer}
+.tab.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.progress-pill{font-size:12px;color:var(--muted);background:var(--accent-soft);padding:4px 10px;border-radius:999px}
+
+.section-title{font-size:18px;font-weight:600;margin:26px 0 12px;display:flex;align-items:center;gap:10px;color:var(--accent)}
+.card{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:20px 22px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.03)}
+.card.hidden{display:none}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.card h2{font-size:17px;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{font-size:12px;font-weight:600;padding:2px 9px;border-radius:6px;letter-spacing:.3px;white-space:nowrap}
+.badge.live{background:#fce7f3;color:#9d174d}
+.badge.p0{background:var(--danger-bg);color:var(--danger)}
+.badge.p1{background:var(--warn-bg);color:var(--warn)}
+.badge.p2{background:var(--info-bg);color:var(--info)}
+.badge.done{background:var(--ok-bg);color:var(--ok)}
+.badge.partial{background:var(--accent-soft);color:var(--accent)}
+
+.chk-btn{border:1px solid var(--border);background:var(--card);color:var(--muted);font-size:12px;padding:4px 10px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.chk-btn.checked{background:var(--ok-bg);border-color:#9dd6b6;color:var(--ok);font-weight:600}
+
+.endpoint-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#f2f5ee;border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:10px 0}
+.method{display:inline-block;font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 8px;border-radius:5px;margin-right:8px}
+.method.post{background:#e7f3ec;color:#1a7f4b}
+.method.get{background:#e6f0fa;color:#1d4ed8}
+.method.del{background:#fdeceb;color:#a8382b}
+.path-code{font:600 13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);word-break:break-all}
+
+.pages{font-size:13px;color:var(--muted);margin:6px 0 10px}
+.pages b{color:var(--ink)}
+code{background:#eef1ea;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
+pre{margin:8px 0 0;background:#1e2923;color:#edf2ea;border-radius:10px;padding:12px 14px;overflow-x:auto;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;position:relative}
+.code-label{font-size:12px;font-weight:600;color:var(--muted);margin-top:12px;display:flex;align-items:center;justify-content:space-between}
+.copy{border:1px solid var(--line);background:var(--white);color:var(--muted);font-size:12px;border-radius:6px;padding:2px 9px;cursor:pointer}
+.copy:hover{color:var(--accent);border-color:var(--accent)}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+.note{background:var(--warn-bg);border-left:3px solid #c97a16;padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0;font-size:13.5px}
+.danger-note{background:var(--danger-bg);border-left:3px solid var(--danger);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0;font-size:13.5px}
+.ok{background:var(--ok-bg);border-left:3px solid var(--ok);padding:10px 14px;border-radius:0 8px 8px 0;margin:10px 0;font-size:13.5px}
+
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#f3f5ef;font-weight:600;color:var(--ink)}
+ul,ol{margin:6px 0;padding-left:20px}
+li{margin-bottom:5px}
+
+@media(max-width:740px){
+  .summary{grid-template-columns:repeat(2,1fr)}
+  .grid-2{grid-template-columns:1fr}
+}
+@media print{
+  .toolbar,.copy,.chk-btn{display:none}
+  body{background:#fff;padding:0}
+  .card{box-shadow:none;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">MANGZHUO API GAP &amp; CONTRACT</div>
+    <h1>盲酌小程序 · 后端缺失接口与联调需求清单</h1>
+    <p class="sub">基于当前后端 Swagger 文档（<code>http://10.1.120.154:8020/swagger-ui/index.html</code>）与盲酌小程序最新全量 23 页（含独立酒识详情页、手记删改、同席传机盲品与在线酒局预适配层）逐项核对生成。</p>
+    <div class="meta">
+      <span>Swagger 基地址：http://10.1.120.154:8020</span>
+      <span>核对日期：2026-12-30</span>
+      <span>统一返回信封：{"code":"00000","msg":"成功","count":0,"data":...}</span>
+    </div>
+  </header>
+
+  <div class="summary">
+    <div class="kpi danger"><div class="num">4</div><div class="lbl">影响现网功能的急缺项</div></div>
+    <div class="kpi danger"><div class="num">7</div><div class="lbl">P0 阻塞在线酒局缺失接口</div></div>
+    <div class="kpi warn"><div class="num">5</div><div class="lbl">P1 已有接口字段/契约对齐</div></div>
+    <div class="kpi ok"><div class="num">2</div><div class="lbl">P2 生产合规与内容安全</div></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="tabs">
+      <button class="tab active" data-filter="all" onclick="filterCards('all',this)">全部视图</button>
+      <button class="tab" data-filter="live" onclick="filterCards('live',this)">现网急缺 (4)</button>
+      <button class="tab" data-filter="p0" onclick="filterCards('p0',this)">P0 · 在线酒局闭环 (7)</button>
+      <button class="tab" data-filter="p1" onclick="filterCards('p1',this)">P1 · 字段契约对齐 (5)</button>
+      <button class="tab" data-filter="p2" onclick="filterCards('p2',this)">P2 · 安全合规 (2)</button>
+      <button class="tab" data-filter="existing" onclick="filterCards('existing',this)">已有 22 接口现状</button>
+    </div>
+    <div class="progress-pill" id="progressText">后端确认进度：0 / 18</div>
+  </div>
+
+  <div class="danger-note">
+    <b>核心结论：</b>① 即使暂不开放多端「在线品鉴」（当前 <code>ENABLE_ONLINE_TASTING: false</code>），现网已上线功能仍急需补齐<b>删除手记</b>、<b>单篇在线酒识详情</b>、<b>单条手记详情</b>与<b>延长 Token 有效期 / 服务端登出</b> 4 项；② 多端在线酒局的 <code>activity-info-controller</code> 与 <code>activity-score-controller</code> 目前只有写入接口，缺少列表/详情脱敏/揭晓/战报/删款/删局/个人战绩共 7 个接口。<b>前端 <code>welinkClient</code> / <code>activityService</code> / <code>notesService</code> / <code>knowledgeCatalog</code> 均已完成预适配与离线降级</b>，后端补齐后可直接联调开放。
+  </div>
+
+  <!-- ======================== LIVE ======================== -->
+  <div class="section-title" data-group="live">一、影响「当前已上线功能」的急缺接口（4 项 · 最高优先）</div>
+
+  <div class="card" data-cat="live" data-id="live-1">
+    <div class="card-head">
+      <h2><span class="badge live">现网急缺 1</span>删除个人云端手记 <span class="badge done">前端已预适配</span></h2>
+      <button class="chk-btn" onclick="toggleDone(this)">☐ 标记已确认</button>
+    </div>
+    <p class="pages"><b>前端页面：</b>「我的」手记账册长按删除（<code>mine</code>）、分享酒卡详情页删除（<code>card</code>）。</p>
+    <div class="endpoint-bar">
+      <div><span class="method post">POST</span><span class="path-code">/taste/notes/delete</span><span style="color:var(--muted);font-size:12px;margin-left:8px;">（前端 <code>welinkClient.deleteNote</code> / <code>notesService.deleteRemoteNote</code> 已对接）</span></div>
+      <button class="copy" onclick="copyText('/taste/notes/delete', this)">复制路径</button>
+    </div>
+    <p>当前 <code>notes-info-controller</code> 仅有 <code>add / edit / page</code>，缺少删除接口。前端目前只能在本机写墓碑缓存 <code>mz_deleted_remote_notes_v1</code> 隐藏已删记录，<b>用户换手机或清缓存后已删云端手记会复活</b>。需校验仅本人 <code>openid</code> 可删。</p>
+    <pre>{ "id": 88, "openid": "o_user_xxx" }</pre>
+  </div>
+
+  <div class="card" data-cat="live" data-id="live-2">
+    <div class="card-head">
+      <h2><span class="badge live">现网急缺 2</span>获取单篇公开酒文化详情 <span class="badge done">前端已预适配</span></h2>
+      <button class="chk-btn" onclick="toggleDone(this)">☐ 标记已确认</button>
+    </div>
+    <p class="pages"><b>前端页面：</b>独立酒识详情页（<code>pages/knowledge-detail/knowledge-detail</code>）冷启动打开微信分享链接。</p>
+    <div class="endpoint-bar">
+      <div><span class="method get">GET</span><span class="path-code">/taste/public/knowledge/{id}</span><span style="color:var(--muted);font-size:12px;margin-left:8px;">（公开免登录；前端 <code>knowledgeCatalog.loadKnowledgeById</code> 已预适配并带分页降级）</span></div>
+      <button class="copy" onclick="copyText('/taste/public/knowledge/{id}', this)">复制路径</button>
+    </div>
+    <p>酒识已拆出独立详情页并支持单篇微信转发。当前仅能硬拉 <code>POST /taste/public/knowledge</code> 第 1 页（50 条）内存查找；一旦线上文章超过 50 篇，历史文章分享卡片冷启动将提示已下线。返回结构与分页单条一致（<code>id, title, category, description, paragraphs, sources, tip, minutes, updateDate</code>）。</p>
+  </div>
+
+  <div class="card" data-cat="live" data-id="live-3">
+    <div class="card-head">
+      <h2><span class="badge live">现网急缺 3</span>获取单条手记详情 <span class="badge done">前端已预适配</span></h2>
+      <button class="chk-btn" onclick="toggleDone(this)">☐ 标记已确认</button>
+    </div>
+    <p class="pages"><b>前端页面：</b>分享酒卡（<code>card</code>）、编辑手记（<code>checkin</code>）。</p>
+    <div class="endpoint-bar">
+      <div><span class="method get">GET</span><span class="path-code">/taste/notes/{id}</span><span style="color:var(--muted);font-size:12px;margin-left:8px;">（前端 <code>welinkClient.getNoteDetail</code> / <code>notesService.loadRemoteNoteDetail</code> 已预适配）</span></div>
+      <button class="copy" onclick="copyText('/taste/notes/{id}', this)">复制路径</button>
+    </div>
+    <p>用于从手记卡片或跨端深链直接刷新单条最新云端手记内容（严格校验 Bearer Token 对应本人 <code>openid</code>，防越权读取他人手记）。</p>
+  </div>
+
+  <div class="card" data-cat="live" data-id="live-4">
+    <div class="card-head">
+      <h2><span class="badge live">现网急缺 4</span>延长 JWT <code>accessToken</code> 有效期 &amp; 服务端登出吊销</h2>
+      <button class="chk-btn" onclick="toggleDone(this)">☐ 标记已确认</button>
+    </div>
+    <p class="pages"><b>前端页面：</b>所有联网鉴权操作（资料同步、头像上传、手记同步、退出登录）。</p>
+    <div class="endpoint-bar">
+      <div><span class="method post">POST</span><span class="path-code">/taste/userInfo/logout</span><span style="color:var(--muted);font-size:12px;margin-left:8px;">（可选另增 <code>POST /taste/userInfo/refreshToken</code>）</span></div>
+      <button class="copy" onclick="copyText('/taste/userInfo/logout', this)">复制路径</button>
+    </div>
+    <ul>
+      <li><b>Token 过短风险：</b>此前实测 <code>wxLogin</code> 签发的 JWT <code>exp - iat</code> 仅 <b>8 秒</b>。尽管客户端已在请求前静默续期，但写请求发送途中到期不会自动重放，极易造成手记保存/头像上传偶发失败。建议延长至 <b>2 小时～7 天</b>，或提供刷新接口。</li>
+      <li><b>服务端登出：</b>目前退出登录仅清空本机凭证，建议提供 <code>POST /taste/userInfo/logout</code> 主动吊销当前 Token。</li>
+    </ul>
+  </div>
+
+  <!-- ======================== P0 ======================== -->
+  <div class="section-title" data-group="p0">二、P0 · 阻塞「多端在线盲品酒局」开放的缺失接口（7 项 · 前端均已预适配）</div>
+
+  <div class="card" data-cat="p0" data-id="p0-1">
+    <div class="card-head">
+      <h2><span class="badge p0">P0 · 缺失 1</span>查询我的酒局列表（发起 + 参与） <span class="badge done">前端已预适配</span></h2>
+      <button class="chk-btn" onclick="toggleDone(this)">☐ 标记已确认</button>
+    </div>
+    <p class="pages"><b>前端页面：</b>「酒局」列表页（<code>gather</code>）、「首页」待续品鉴与最近揭晓卡片（<code>index</code>）；已封装 <code>activityService.listRooms</code>。</p>
+    <div class="endpoint-bar">
+      <div><span class="method post">POST</span><span class="path-code">/taste/activityInfo/page</span></div>
+      <button class="copy" onclick="copyText('/taste/activityInfo/page', this)">复制路径</button>
+    </div>
+    <div class="grid-2">
+      <div>
+        <div class="code-label"><span>请求示例 (JSON)</span><button class="copy" onclick="copyPre(this)">复制</button></div>
+        <pre>{
+  "page": 1,
+  "size": 15,
+  "status": null  // 选填：0=进行中, 1=品评结束, 2=已揭晓；null=全部
+}</pre>
+      </div>
+      <div>
+        <div class="code-label"><span>期望返回 data 结构</span><button class="copy" onclick="copyPre(this)">复制</button></div>
+        <pre>{
+  "code": "00000",
+  "msg": "成功",
+  "data": {
+    "records": [
+      {
+        "id": 501,
+        "room": "6888",
+        "name": "周五酱浓盲品争霸赛",
+        "remark": "去掉酒标，只凭味道",
+        "tasteAmount": 4,
+        "joinAmount": 8,
+        "memberCount": 4,
+        "status": 0,          // 0=进行中 1=品评结束 2=已揭晓
+        "isOwner": true,
+        "answeredCount": 2,
+        "createTime": "2026-12-19T15:00:00",
+        "revealTime": null
+      }
+    ],
+    "total": 1
+  }
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-cat="p0" data-id="p0-2">
+    <div class="card-head">
+      <h2><span class="badge p0">P0 · 缺失 2</span>获取酒局详情（大厅 + 防作弊脱敏酒样 + 成员 + 我的作答） <span class="badge done">前端已预适配</span></h2>
+      <button class="chk-btn" onclick="toggleDone(this)">☐ 标记已确认</button>
+    </div>
+    <p class="pages"><b>前端页面：</b>酒局大厅（<code>room</code>）、录入答案回显（<code>setup</code>）、盲猜页（<code>tasting</code>）、打分页（<code>scoring</code>）；已封装 <code>activityService.getRoomDetail</code>（含前端二次防泄露过滤）。</p>
+    <div class="endpoint-bar">
+      <div><span class="method get">GET</span><span class="path-code">/taste/activityInfo/{id}/detail</span></div>
+      <button class="copy" onclick="copyText('/taste/activityInfo/{id}/detail', this)">复制路径</button>
+    </div>
+    <div class="danger-note">
+      <b>关键防作弊要求：</b>当酒局未揭晓（<code>status !== 2</code>）且当前请求者<b>不是房主（<code>!isOwner</code>）</b>时，服务端 <code>items</code> 中<b>绝对不能下发</b>真实酒名（<code>name</code>、<code>fullName</code>）、香型（<code>flavorType</code>）、度数（<code>abv</code>）、年份（<code>productYear</code>）、价格（<code>productPrice</code>）、备忘（<code>remark</code>）和酒瓶图片（<code>itemUrl</code>），仅返回 <code>id</code> 与 <code>serial</code>！
+    </div>
+    <div class="code-label"><span>期望返回 data 结构</span><button class="copy" onclick="copyPre(this)">复制</button></div>
+    <pre>{
+  "code": "00000",
+  "msg": "成功",
+  "data": {
+    "activity": {
+      "id": 501,
+      "room": "6888",
+      "name": "周五酱浓盲品争霸赛",
+      "remark": "去掉酒标，只凭味道",
+      "tasteAmount": 4,
+      "joinAmount": 8,
+      "publicType": 0,
+      "status": 0,
+      "isOwner": false,
+      "ownerOpenid": "o_host_xxx"
+    },
+    "items": [
+      {
+        "id": 9001,
+        "serial": 1
+        // 仅当 isOwner===true 或 status===2(已揭晓) 时才下发以下答案字段：
+        // "itemUrl": "https://...", "name": "贵州茅台", "fullName": "飞天茅台(53%vol)",
+        // "flavorType": 1, "abv": 1, "productYear": "2021", "productPrice": "2800", "remark": "..."
+      }
+    ],
+    "members": [
+      {
+        "openid": "o_host_xxx",
+        "nickName": "清风酒客",
+        "headerUrl": "https://...",
+        "role": "owner",
+        "isSubmitted": true
+      }
+    ],
+    "myScores": [
+      {
+        "serial": 1, "name": "贵州茅台", "fullName": "飞天茅台",
+        "flavorType": 1, "abv": 1, "productYear": "2021", "productPrice": "2600",
+        "judgeResult": 85, "aromaScore": 9.2, "entranceScore": 9.0,
+        "richnessScore": 9.3, "balanceScore": 9.1, "finishScore": 9.2,
+        "score": 92, "remark": "空杯留香持久"
+      }
+    ]
+  }
+}</pre>
+  </div>
+
+  <div class="card" data-cat="p0" data-id="p0-3">
+    <div class="card-head">
+      <h2><span class="badge p0">P0 · 缺失 3</span>房主「公布答案 / 揭晓酒局」 <span class="badge done">前端已预适配</span></h2>
+      <button class="chk-btn" onclick="toggleDone(this)">☐ 标记已确认</button>
+    </div>
+    <p class="pages"><b>前端页面：</b>酒局大厅（<code>room</code>）点击「公布答案，揭晓本局」；已封装 <code>activityService.revealRoom</code>。</p>
+    <div class="endpoint-bar">
+      <div><span class="method post">POST</span><span class="path-code">/taste/activityInfo/{id}/reveal</span></div>
+      <button class="copy" onclick="copyText('/taste/activityInfo/{id}/reveal', this)">复制路径</button>
+    </div>
+    <ul>
+      <li>仅酒局创建者（Token 解析 <code>openid == ownerOpenid</code>）可操作，非房主返回 403。</li>
+      <li>揭晓后状态置为 <code>2</code>（已揭晓），记录 <code>revealTime</code>，并锁定后续 <code>addItem / updateItem / deleteItem / score/mark</code> 写操作。</li>
+    </ul>
+    <pre>{ "code": "00000", "msg": "成功", "data": { "id": 501, "status": 2, "revealTime": "2026-12-19T16:10:00" } }</pre>
+  </div>
+
+  <div class="card" data-cat="p0" data-id="p0-4">
+    <div class="card-head">
+      <h2><span class="badge p0">P0 · 缺失 4</span>获取开奖揭晓结果、全员对比、双榜排行与战报 <span class="badge done">前端已预适配</span></h2>
+      <button class="chk-btn" onclick="toggleDone(this)">☐ 标记已确认</button>
+    </div>
+    <p class="pages"><b>前端页面：</b>开奖揭晓（<code>reveal</code>）、全员对比（<code>compare</code>）、双排行榜（<code>ranking</code>）、酒局报告（<code>report</code>）；已封装 <code>activityService.getRoomResults</code>。</p>
+    <div class="endpoint-bar">
+      <div><span class="method get">GET</span><span class="path-code">/taste/activityInfo/{id}/results</span></div>
+      <button class="copy" onclick="copyText('/taste/activityInfo/{id}/results', this)">复制路径</button>
+    </div>
+    <div class="note">
+      <b>安全校验：</b>仅已揭晓状态（<code>status === 2</code>）允许访问，未揭晓返回 HTTP 403。单酒样猜酒计分满分 100 分（品牌 25 + 产品 25 + 香型 10 + 度数 10 + 年份 15 + 估价 15），建议服务端统一计算并返回拆解。
+    </div>
+    <div class="code-label"><span>期望返回 data 结构</span><button class="copy" onclick="copyPre(this)">复制</button></div>
+    <pre>{
+  "code": "00000",
+  "msg": "成功",
+  "data": {
+    "activity": { "id": 501, "name": "周五酱浓盲品争霸赛", "memberCount": 4, "tasteAmount": 4, "status": 2 },
+    "sampleStats": [
+      {
+        "itemId": 9001, "serial": 1, "itemUrl": "https://...",
+        "name": "贵州茅台", "fullName": "飞天茅台 (53%vol)",
+        "flavorType": 1, "abv": 1, "productYear": "2021", "productPrice": "2800", "remark": "...",
+        "avgOverall": 9.1, "avgEstimatedPrice": 2650, "brandAccuracy": 75, "priceDiff": -150,
+        "comparisons": [
+          {
+            "openid": "o_user_1", "nickName": "老陈", "headerUrl": "https://...",
+            "guess": { "name": "贵州茅台", "fullName": "飞天茅台", "flavorType": 1, "abv": 1, "productYear": "2021", "productPrice": "2700", "likeLevel": 9.0 },
+            "rating": { "aroma": 9.3, "entrance": 9.1, "richness": 9.4, "balance": 9.1, "finish": 9.3, "overall": 9.2, "comment": "空杯留香持久" },
+            "guessScore": { "totalScore": 100, "breakdown": { "brand": 25, "product": 25, "aromaType": 10, "alcoholDegree": 10, "year": 15, "price": 15 } }
+          }
+        ]
+      }
+    ],
+    "guessRanking": [ { "rank": 1, "openid": "o_user_1", "nickName": "老陈", "headerUrl": "https://...", "totalScore": 365, "hitBrandsCount": 4 } ],
+    "tasteRanking": [ { "rank": 1, "serial": 2, "name": "习酒", "fullName": "君品习酒", "productPrice": "980", "avgEstimatedPrice": 1100, "avgOverall": 9.4 } ],
+    "insights": {
+      "mostPopular": { "serial": 2, "name": "习酒", "fullName": "君品习酒", "avgOverall": 9.4 },
+      "biggestDarkHorse": { "serial": 4, "name": "贵州珍酒", "fullName": "珍十五", "productPrice": "420", "avgEstimatedPrice": 520 },
+      "hardestSample": { "serial": 4, "name": "贵州珍酒", "fullName": "珍十五", "brandAccuracy": 25 },
+      "topGuesser": { "openid": "o_user_1", "nickName": "老陈", "headerUrl": "https://...", "totalScore": 365 }
+    }
+  }
+}</pre>
+  </div>
+
+  <div class="card" data-cat="p0" data-id="p0-5">
+    <div class="card-head">
+      <h2><span class="badge p0">P0 · 缺失 5</span>删除酒样接口 <span class="badge done">前端已预适配</span></h2>
+      <button class="chk-btn" onclick="toggleDone(this)">☐ 标记已确认</button>
+    </div>
+    <p class="pages"><b>前端页面：</b>录入真实答案（<code>setup</code>）；已封装 <code>activityService.removeRoomItem</code>。</p>
+    <div class="endpoint-bar">
+      <div><span class="method post">POST</span><span class="path-code">/taste/activityInfo/deleteItem</span></div>
+      <button class="copy" onclick="copyText('/taste/activityInfo/deleteItem', this)">复制路径</button>
+    </div>
+    <p>校验仅房主且酒局未揭晓（且尚无人评分）时可删除误录酒样。</p>
+    <pre>{ "activityId": 501, "id": 9001, "openid": "o_host_xxx" }</pre>
+  </div>
+
+  <div class="card" data-cat="p0" data-id="p0-6">
+    <div class="card-head">
+      <h2><span class="badge p0">P0 · 缺失 6</span>删除/解散酒局（及成员退出/移出） <span class="badge done">删局前端已预适配</span></h2>
+      <button class="chk-btn" onclick="toggleDone(this)">☐ 标记已确认</button>
+    </div>
+    <p class="pages"><b>前端页面：</b>「酒局」列表长按管理（<code>gather</code>）、酒局大厅房主管理（<code>room</code>）；已封装 <code>activityService.removeRoom</code>。</p>
+    <div class="endpoint-bar">
+      <div><span class="method post">POST</span><span class="path-code">/taste/activityInfo/delete</span><span style="color:var(--muted);font-size:12px;margin-left:8px;">（可选同步提供成员退局/移出 <code>/leave</code>、<code>/removeMember</code>）</span></div>
+      <button class="copy" onclick="copyText('/taste/activityInfo/delete', this)">复制路径</button>
+    </div>
+    <p>本机酒局已支持房主删局及移除非房主酒友，多端在线酒局同样需要房主解散/删除酒局（校验 <code>openid == ownerOpenid</code>）以及成员退出或房主移出未揭晓酒局成员的能力。</p>
+    <pre>{ "id": 501, "openid": "o_host_xxx" }</pre>
+  </div>
+
+  <div class="card" data-cat="p0" data-id="p0-7">
+    <div class="card-head">
+      <h2><span class="badge p0">P0 · 缺失 7</span>个人品鉴战绩汇总（「知味九阶」跨端同步） <span class="badge done">前端已预适配</span></h2>
+      <button class="chk-btn" onclick="toggleDone(this)">☐ 标记已确认</button>
+    </div>
+    <p class="pages"><b>前端页面：</b>「首页」知味有阶、「我的」统计票、「知味九阶」介绍页；已封装 <code>activityService.loadRemoteTastingStats</code>。</p>
+    <div class="endpoint-bar">
+      <div><span class="method get">GET</span><span class="path-code">/taste/userInfo/{openId}/stats</span><span style="color:var(--muted);font-size:12px;margin-left:8px;">（或直接并入 <code>GET /taste/userInfo/{openId}/get</code> 返回体）</span></div>
+      <button class="copy" onclick="copyText('/taste/userInfo/{openId}/stats', this)">复制路径</button>
+    </div>
+    <pre>{
+  "code": "00000",
+  "msg": "成功",
+  "data": {
+    "roomCount": 8,     // 累计参与已揭晓酒局数（同一局去重）
+    "totalScore": 554,  // 累计盲猜总积分
+    "maxRoomScore": 180,
+    "avgScore": 69,
+    "notesCount": 12
+  }
+}</pre>
+  </div>
+
+  <!-- ======================== P1 ======================== -->
+  <div class="section-title" data-group="p1">三、P1 · 已有接口的字段缺口与契约对齐（5 项）</div>
+
+  <div class="card" data-cat="p1" data-id="p1-1">
+    <div class="card-head">
+      <h2><span class="badge p1">P1 · 对齐 1</span><code>POST /taste/score/mark</code>（<code>ActivityScoreVo</code>）补齐五维感官分 &amp; 幂等 Upsert <span class="badge done">前端已预适配</span></h2>
+      <button class="chk-btn" onclick="toggleDone(this)">☐ 标记已确认</button>
+    </div>
+    <table>
+      <tr><th style="width:170px">前端采集字段</th><th style="width:180px">Swagger 现状</th><th>缺口 / 对齐方案</th></tr>
+      <tr><td>喜欢程度（0.5 ~ 10 星）</td><td>无独立字段（仅 <code>judgeResult: int32</code>）</td><td>前端当前按 <code>×10</code> 整数传 <code>judgeResult</code>（如 <code>85</code>），或由后端新增 <code>likeLevel (BigDecimal)</code>。</td></tr>
+      <tr><td>5 大感官维度（<code>5.0~10.0</code>）：<br>香气 / 入口 / 醇厚 / 协调 / 回味</td><td><b>缺失</b>（仅有单个 <code>score: int32</code>）</td><td>在 <code>ActivityScoreVo</code> 补充 <code>aromaScore</code>、<code>entranceScore</code>、<code>richnessScore</code>、<code>balanceScore</code>、<code>finishScore</code>（小数，前端已按有值自动携带）；<code>score</code> 传 0~100 整数（综合分 ×10）。</td></tr>
+      <tr><td>推断酒精度数（含 <code>60°及以上/其它</code>）</td><td><code>abv: int32</code></td><td>确认 <code>abv</code> 统一传 <code>GET /taste/public/degree</code> 的字典 <code>value</code>（<code>1~6</code>）。</td></tr>
+      <tr><td>修改打分 &amp; 交卷判定</td><td>单次 POST 接口</td><td>按 <code>(activityId, openid, serial)</code> 做幂等 Upsert；并明确“已交卷”是否按「已打分款数 == <code>tasteAmount</code>」自动置位。</td></tr>
+    </table>
+  </div>
+
+  <div class="card" data-cat="p1" data-id="p1-2">
+    <div class="card-head">
+      <h2><span class="badge p1">P1 · 对齐 2</span><code>POST /taste/notes/{add,edit,page}</code> 关联酒局字段、时间与账号隔离 <span class="badge done">前端已预适配</span></h2>
+      <button class="chk-btn" onclick="toggleDone(this)">☐ 标记已确认</button>
+    </div>
+    <ul>
+      <li><b>关联酒局字段：</b>在 <code>ActivityNotesVo</code> 及返回体补充 <code>activityId (int32)</code>、<code>itemId (int32)</code>（前端 <code>notesService.toActivityNotesVo</code> 已按有值自动携带），以便跨设备保留酒卡→酒局跳转入口。</li>
+      <li><b>日期字段：</b>返回体需携带 <code>createTime</code> / <code>updateTime</code> 供账册左栏展示日期。</li>
+      <li><b>数据隔离与检索：</b><code>POST /taste/notes/page</code> 须严格从 Bearer Token 解析当前用户 <code>openid</code>，仅返回本人手记；前端已支持 <code>total &gt; 50</code> 自动续页拉取（最多 250 条），后续建议 <code>page</code> 也支持 <code>keyword</code> / <code>flavorType</code> 筛选。</li>
+    </ul>
+  </div>
+
+  <div class="card" data-cat="p1" data-id="p1-3">
+    <div class="card-head">
+      <h2><span class="badge p1">P1 · 对齐 3</span><code>activityInfo</code> 写接口返回值契约 &amp; 上传格式修正</h2>
+      <button class="chk-btn" onclick="toggleDone(this)">☐ 标记已确认</button>
+    </div>
+    <ul>
+      <li><code>POST /taste/activityInfo/add</code>：返回 <code>data: {"id": 501, "room": "6888"}</code>，并明确 <code>publicType</code> 枚举含义（如 <code>0=私密</code>、<code>1=公开</code>）。</li>
+      <li><code>POST /taste/activityInfo/join</code>：返回 <code>data: {"activityId": 501}</code>，供加入后直接跳转大厅。</li>
+      <li><code>POST /taste/activityInfo/addItem</code>：返回 <code>data: {"id": 9001}</code>，供后续编辑调用 <code>updateItem</code>。</li>
+      <li><code>POST /taste/activityInfo/upload</code>：修正 Swagger <code>application/json</code> 误标，确认接收 <code>multipart/form-data</code>（字段 <code>file</code> + <code>openid</code>）并返回 <code>data: {"file_url": "https://..."}</code>。</li>
+    </ul>
+  </div>
+
+  <div class="card" data-cat="p1" data-id="p1-4">
+    <div class="card-head">
+      <h2><span class="badge p1">P1 · 对齐 4</span><code>wxLogin</code> 与 <code>wxRegister</code> 新用户注册流转对齐</h2>
+      <button class="chk-btn" onclick="toggleDone(this)">☐ 标记已确认</button>
+    </div>
+    <ul>
+      <li>请明确新用户调用 <code>POST /taste/userInfo/wxLogin</code> 时是由后端直接自动建号并返回 <code>openId + accessToken</code>，还是未注册时返回特定业务码由前端补调 <code>POST /taste/userInfo/wxRegister</code>。</li>
+      <li>旧版 <code>/taste/applet/**</code> 实测返回 403 且已不在新 Swagger 中；待 P0 接口补齐后，前端在线品鉴页面将从旧 <code>/taste/applet/*</code> 统一切换至新版 <code>activityService</code>（<code>/taste/activityInfo/*</code> + <code>/taste/score/*</code>）并开启 <code>ENABLE_ONLINE_TASTING: true</code>。</li>
+    </ul>
+  </div>
+
+  <div class="card" data-cat="p1" data-id="p1-5">
+    <div class="card-head">
+      <h2><span class="badge p1">P1 · 对齐 5</span>公开字典错别字修正（<code>/taste/public/smell</code>）</h2>
+      <button class="chk-btn" onclick="toggleDone(this)">☐ 标记已确认</button>
+    </div>
+    <p><code>GET /taste/public/smell</code> 当前返回 <code>{"label": "烘培香", "value": 7}</code>，建议修正为 <code>"烘焙香"</code>（前端 <code>publicDict.js</code> 已做别名兼容映射）。</p>
+  </div>
+
+  <!-- ======================== P2 ======================== -->
+  <div class="section-title" data-group="p2">四、P2 · 生产审核安全与隐私合规建议（2 项）</div>
+
+  <div class="card" data-cat="p2" data-id="p2-1">
+    <div class="card-head">
+      <h2><span class="badge p2">P2 · 合规 1</span>服务端 UGC 写接口接入微信内容安全校验</h2>
+      <button class="chk-btn" onclick="toggleDone(this)">☐ 标记已确认</button>
+    </div>
+    <p>在以下用户可自定义文本/图片入库接口接入微信服务端内容安全（<code>security.msgSecCheck</code> v2 / <code>security.mediaCheckAsync</code>），防范小程序上线后因 UGC 违规触发下架处罚：</p>
+    <ul>
+      <li>文本：<code>updateNick</code>（昵称）、<code>notes/add</code> &amp; <code>notes/edit</code>（酒名/风味/手记）、<code>activityInfo/add</code> &amp; <code>edit</code> &amp; <code>addItem</code> &amp; <code>updateItem</code>、<code>score/mark</code>（评价）。</li>
+      <li>图片：<code>uploadWxUrl</code>（用户头像）、<code>activityInfo/upload</code>（酒款照片）。</li>
+    </ul>
+  </div>
+
+  <div class="card" data-cat="p2" data-id="p2-2">
+    <div class="card-head">
+      <h2><span class="badge p2">P2 · 合规 2</span>账号注销与个人云端数据清理接口</h2>
+      <button class="chk-btn" onclick="toggleDone(this)">☐ 标记已确认</button>
+    </div>
+    <div class="endpoint-bar">
+      <div><span class="method post">POST</span><span class="path-code">/taste/userInfo/deleteAccount</span></div>
+      <button class="copy" onclick="copyText('/taste/userInfo/deleteAccount', this)">复制路径</button>
+    </div>
+    <p>小程序已通过 HTTPS 将头像、昵称与个人手记同步至云端；根据微信隐私合规与个人信息保护规范，后续正式运营建议提供一键注销并清理服务端个人资料与手记的接口。</p>
+  </div>
+
+  <!-- ======================== EXISTING 22 APIS ======================== -->
+  <div class="section-title" data-group="existing">五、Swagger 已有 22 个接口前端对接现状一览</div>
+
+  <div class="card" data-cat="existing">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:155px">控制器</th>
+          <th style="width:70px">方法</th>
+          <th>路径</th>
+          <th style="width:130px">说明</th>
+          <th style="width:170px">当前前端状态</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>public-controller</td><td>GET</td><td><code>/taste/public/wineType</code></td><td>酒款目录</td><td><span class="badge done">已接入 · 已验证</span></td></tr>
+        <tr><td>public-controller</td><td>POST</td><td><code>/taste/public/knowledge</code></td><td>酒文化文章分页</td><td><span class="badge done">已接入 · 已验证</span></td></tr>
+        <tr><td>public-controller</td><td>GET</td><td><code>/taste/public/aroma</code></td><td>香型字典 (11项)</td><td><span class="badge done">已接入 · 已单测</span></td></tr>
+        <tr><td>public-controller</td><td>GET</td><td><code>/taste/public/degree</code></td><td>酒精度字典 (6项)</td><td><span class="badge done">已接入 · 已单测</span></td></tr>
+        <tr><td>public-controller</td><td>GET</td><td><code>/taste/public/smell</code></td><td>闻香词库 (12项)</td><td><span class="badge done">已接入 · 已兼容错字</span></td></tr>
+        <tr><td>public-controller</td><td>GET</td><td><code>/taste/public/taste</code></td><td>入口词库 (6项)</td><td><span class="badge done">已接入 · 已单测</span></td></tr>
+        <tr><td>public-controller</td><td>GET</td><td><code>/taste/public/after</code></td><td>回味词库 (6项)</td><td><span class="badge done">已接入 · 已单测</span></td></tr>
+        <tr><td>user-info-controller</td><td>POST</td><td><code>/taste/userInfo/wxLogin</code></td><td>小程序登录</td><td><span class="badge done">已接入 · 需延长 Token</span></td></tr>
+        <tr><td>user-info-controller</td><td>POST</td><td><code>/taste/userInfo/wxRegister</code></td><td>用户注册</td><td><span class="badge partial">已封装 · 待明流转</span></td></tr>
+        <tr><td>user-info-controller</td><td>GET</td><td><code>/taste/userInfo/{openId}/get</code></td><td>获取用户信息</td><td><span class="badge done">已接入 · 已验证</span></td></tr>
+        <tr><td>user-info-controller</td><td>POST</td><td><code>/taste/userInfo/updateNick</code></td><td>更新用户昵称</td><td><span class="badge done">已接入 · 已验证</span></td></tr>
+        <tr><td>user-info-controller</td><td>POST</td><td><code>/taste/userInfo/uploadWxUrl</code></td><td>上传头像</td><td><span class="badge done">已接入 · 已验证</span></td></tr>
+        <tr><td>notes-info-controller</td><td>POST</td><td><code>/taste/notes/add</code></td><td>新增手记</td><td><span class="badge done">已接入 · 已预适配关联字段</span></td></tr>
+        <tr><td>notes-info-controller</td><td>POST</td><td><code>/taste/notes/edit</code></td><td>编辑手记</td><td><span class="badge done">已接入 · 已预适配关联字段</span></td></tr>
+        <tr><td>notes-info-controller</td><td>POST</td><td><code>/taste/notes/page</code></td><td>分页获取手记</td><td><span class="badge done">已接入 · 已支持自动续页</span></td></tr>
+        <tr><td>activity-info-controller</td><td>POST</td><td><code>/taste/activityInfo/add</code></td><td>新增酒局</td><td><span class="badge partial">已封装 · 待补读/揭晓</span></td></tr>
+        <tr><td>activity-info-controller</td><td>POST</td><td><code>/taste/activityInfo/edit</code></td><td>编辑酒局</td><td><span class="badge partial">已封装 · 待补读/揭晓</span></td></tr>
+        <tr><td>activity-info-controller</td><td>POST</td><td><code>/taste/activityInfo/addItem</code></td><td>新增酒信息</td><td><span class="badge partial">已封装 · 待补读/揭晓</span></td></tr>
+        <tr><td>activity-info-controller</td><td>POST</td><td><code>/taste/activityInfo/updateItem</code></td><td>编辑酒信息</td><td><span class="badge partial">已封装 · 待补读/揭晓</span></td></tr>
+        <tr><td>activity-info-controller</td><td>POST</td><td><code>/taste/activityInfo/upload</code></td><td>上传酒样图片</td><td><span class="badge partial">已封装 · 待核表单格式</span></td></tr>
+        <tr><td>activity-info-controller</td><td>POST</td><td><code>/taste/activityInfo/join</code></td><td>房间号加入酒局</td><td><span class="badge partial">已封装 · 待补详情接口</span></td></tr>
+        <tr><td>activity-score-controller</td><td>POST</td><td><code>/taste/score/mark</code></td><td>给酒盲猜打分</td><td><span class="badge partial">已封装 · 已预适配五维分</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'mz_backend_gap_checklist_v2';
+let doneMap = {};
+try { doneMap = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch (_) {}
+
+function renderProgress() {
+  const btns = document.querySelectorAll('.chk-btn');
+  let done = 0;
+  btns.forEach(btn => {
+    const id = btn.closest('.card').dataset.id;
+    const isDone = !!doneMap[id];
+    btn.classList.toggle('checked', isDone);
+    btn.textContent = isDone ? '☑ 已确认' : '☐ 标记已确认';
+    if (isDone) done++;
+  });
+  document.getElementById('progressText').textContent = '后端确认进度：' + done + ' / ' + btns.length;
+}
+
+function toggleDone(btn) {
+  const id = btn.closest('.card').dataset.id;
+  doneMap[id] = !doneMap[id];
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(doneMap)); } catch (_) {}
+  renderProgress();
+}
+
+function filterCards(cat, tabBtn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  if (tabBtn) tabBtn.classList.add('active');
+  document.querySelectorAll('.card').forEach(c => {
+    c.classList.toggle('hidden', cat !== 'all' && c.dataset.cat !== cat);
+  });
+  document.querySelectorAll('.section-title').forEach(title => {
+    title.style.display = (cat === 'all' || title.dataset.group === cat) ? 'flex' : 'none';
+  });
+}
+
+function copyText(text, btn) {
+  const ok = () => {
+    const prev = btn.textContent;
+    btn.textContent = '已复制';
+    setTimeout(() => { btn.textContent = prev; }, 1200);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(ok).catch(() => fallbackCopy(text, ok));
+  } else {
+    fallbackCopy(text, ok);
+  }
+}
+
+function copyPre(btn) {
+  const pre = btn.closest('.code-label').nextElementSibling;
+  if (pre) copyText(pre.textContent, btn);
+}
+
+function fallbackCopy(text, onSuccess) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); onSuccess(); } catch (_) {}
+  document.body.removeChild(ta);
+}
+
+renderProgress();
+</script>
+</body>
+</html>
